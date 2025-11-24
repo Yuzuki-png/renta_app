@@ -1,0 +1,178 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Store {
+  id             String          @id @default(cuid())
+  name           String
+  postalCode     String          @map("postal_code")
+  address        String
+  phone          String
+  email          String          @unique
+  password       String
+  businessHours  String?         @map("business_hours")
+  closedDays     String?         @map("closed_days")
+  isActive       Boolean         @default(true) @map("is_active")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+  inspections    Inspection[]
+  vehicles       Vehicle[]
+  checklistItems ChecklistItem[]
+
+  @@map("stores")
+}
+
+model Vehicle {
+  id              String         @id @default(cuid())
+  nickname        String
+  make            String
+  model           String
+  licensePlate    String         @unique @map("license_plate")
+  color           String
+  year            Int?
+  fuelType        String         @map("fuel_type")
+  transmission    String
+  inspectionDate  DateTime       @map("inspection_date")
+  insuranceDate   DateTime       @map("insurance_date")
+  initialOdometer Int            @map("initial_odometer")
+  currentOdometer Int            @map("current_odometer")
+  status          VehicleStatus  @default(AVAILABLE)
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+  storeId         String         @map("store_id")
+  damages         Damage[]
+  inspections     Inspection[]
+  photos          VehiclePhoto[]
+  store           Store          @relation(fields: [storeId], references: [id])
+
+  @@map("vehicles")
+}
+
+model Damage {
+  id           String        @id @default(cuid())
+  positionX    Float         @map("position_x")
+  positionY    Float         @map("position_y")
+  type         DamageType
+  size         DamageSize
+  description  String
+  isExisting   Boolean       @default(false) @map("is_existing")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+  vehicleId    String        @map("vehicle_id")
+  inspectionId String?       @map("inspection_id")
+  photos       DamagePhoto[]
+  inspection   Inspection?   @relation(fields: [inspectionId], references: [id])
+  vehicle      Vehicle       @relation(fields: [vehicleId], references: [id])
+
+  @@map("damages")
+}
+
+model VehiclePhoto {
+  id        String    @id @default(cuid())
+  type      PhotoType
+  url       String
+  filename  String
+  createdAt DateTime  @default(now()) @map("created_at")
+  vehicleId String    @map("vehicle_id")
+  vehicle   Vehicle   @relation(fields: [vehicleId], references: [id])
+
+  @@map("vehicle_photos")
+}
+
+model DamagePhoto {
+  id        String   @id @default(cuid())
+  url       String
+  filename  String
+  createdAt DateTime @default(now()) @map("created_at")
+  damageId  String   @map("damage_id")
+  damage    Damage   @relation(fields: [damageId], references: [id])
+
+  @@map("damage_photos")
+}
+
+model Inspection {
+  id            String         @id @default(cuid())
+  type          InspectionType
+  customerName  String         @map("customer_name")
+  customerEmail String?        @map("customer_email")
+  customerPhone String?        @map("customer_phone")
+  staffName     String         @map("staff_name")
+  odometer      Int
+  fuelLevel     FuelLevel      @map("fuel_level")
+  isFuelFull    Boolean        @map("is_fuel_full")
+  signature     String?
+  notes         String?
+  checklistData Json           @map("checklist_data")
+  completedAt   DateTime       @map("completed_at")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  vehicleId     String         @map("vehicle_id")
+  storeId       String         @map("store_id")
+  damages       Damage[]
+  store         Store          @relation(fields: [storeId], references: [id])
+  vehicle       Vehicle        @relation(fields: [vehicleId], references: [id])
+
+  @@map("inspections")
+}
+
+enum VehicleStatus {
+  AVAILABLE
+  RENTED
+  MAINTENANCE
+  SOLD
+}
+
+enum DamageType {
+  SCRATCH
+  DENT
+  PAINT
+  OTHER
+}
+
+enum DamageSize {
+  SMALL
+  MEDIUM
+  LARGE
+}
+
+enum PhotoType {
+  FRONT
+  BACK
+  RIGHT
+  LEFT
+  OTHER
+}
+
+enum InspectionType {
+  RENTAL
+  RETURN
+}
+
+enum FuelLevel {
+  EMPTY
+  QUARTER
+  HALF
+  THREE_QUARTER
+  FULL
+}
+
+model ChecklistItem {
+  id          String    @id @default(cuid())
+  name        String
+  label       String
+  description String
+  icon        String?
+  category    String?
+  order       Int       @default(0)
+  isActive    Boolean   @default(true) @map("is_active")
+  storeId     String?   @map("store_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  store       Store?    @relation(fields: [storeId], references: [id])
+
+  @@map("checklist_items")
+}
